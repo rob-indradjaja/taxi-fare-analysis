@@ -1,7 +1,7 @@
 from pyspark.sql.functions import col
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.model_selection import GridSearchCV
+from sklearn.model_selection import GridSearchCV, KFold
 
 def sample_and_hyperparameter_tuning_rf(df, feature_cols, target_col, param_grid):
     """
@@ -34,7 +34,8 @@ def sample_and_hyperparameter_tuning_rf(df, feature_cols, target_col, param_grid
     
     
     # Set up GridSearchCV
-    grid_search = GridSearchCV(estimator=rf, param_grid=param_grid, cv=5, 
+    cv = KFold(n_splits=5, shuffle=True, random_state=42)
+    grid_search = GridSearchCV(estimator=rf, param_grid=param_grid, cv=cv, 
                                scoring='neg_mean_squared_error', verbose=0, n_jobs=-1)
     
     # Perform grid search
