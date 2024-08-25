@@ -10,7 +10,7 @@
 **Timeline:** The timeline for the research area is January 2022 - May 2023.
 
 To run the pipeline, please visit the `notebooks` directory and run the files in order:
-1. `1_download_data`: This downloads the raw taxi data into the `data/landing` directory.
+1. `1_download_data.ipynb`: This downloads the raw taxi data into the `data/landing` directory.
 2. `2_taxi_transformations.ipynb`: This notebook details basic transformation steps to preprocess the taxi data and outputs it to the `data/raw` directory.
 3. Download the traffic data from this link: https://data.cityofnewyork.us/Transportation/Automated-Traffic-Volume-Counts/7ym2-wayt/about_data. Download the dataset in CSV form then put it into your project directory in the `data/landing` directory. (Make sure that when the CSV is loaded in the notebook, the file name is changed to fit the new file that is downloaded)
 4. Download the Taxi Zone Lookup Table and Taxi Zone Shapefile from this link: https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page. The shapefile will be in a zip form. Extract it and put it into the `data` directory. This will create `data/taxi_zones`. Afterwards, put the `taxi_zone_lookup.csv` into the folder as well.
