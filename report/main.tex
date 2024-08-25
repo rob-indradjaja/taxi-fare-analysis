@@ -1,0 +1,275 @@
+% Setup - do not change
+\documentclass[11pt]{article}
+\usepackage[top=0.9in, left=0.9in, bottom=0.9in, right=0.9in]{geometry} 
+\usepackage{parskip}
+
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amsthm,amssymb,graphicx,pdfpages,lipsum,hyperref}
+\usepackage[none]{hyphenat}
+\usepackage{csquotes}
+
+\setlength\parindent{0pt}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% add other packages here if required
+
+%% Bibliography are specified in this file. You can also choose inline bib style if you want to. But make sure your citation style is consistent (and proper)
+% For more details on citation: https://library.unimelb.edu.au/recite
+\usepackage[backend=biber,style=numeric]{biblatex}
+\addbibresource{references.bib}
+\usepackage{multirow}
+\usepackage{subcaption}
+\captionsetup[figure]{labelfont=bf}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% the '%' symbol denotes comments
+
+% Begin document creation
+% DELETE THE \lipsum PLACEHOLDERS WHEN YOU BEGIN
+\title{\textbf{Analysis of Traffic Impact on Green Taxi Fares in NYC}}
+\author{
+Robertus Jonathan Indradjaja \\
+Student ID: 1278736 \\
+%% Replace the link with your github repo
+% 1. Remember to escape underscore (\_) in the link.
+% 2. Remember to include the commit you want to submit in the link
+\href{https://github.com/MAST30034-AppliedDataScience/project-1-individual-rob-indradjaja}{Github repo with commit}
+}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+% Link to a 30 min tutorial if you require revision: https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes
+
+The taxi industry in New York City (NYC) is fiercely competitive with drivers constantly seeking strategies to maximize their earnings. Green taxis, introduced in 2013 to serve the outer boroughs of NYC, face unique challenges compared to their yellow counterparts as they are unable to pick up passengers in airports and certain areas in Manhattan. To navigate these challenges, drivers would benefit from having a better understanding of factors that can influence their earnings.
+
+Traffic congestion is one such factor and it plays a critical role in determining the taxi fares. Taxis travelling through highly congested areas would pick up fewer passengers due to longer trip duration, potentially reducing the fares earned by drivers. This study aims to explore the relationship between traffic conditions and green taxi fares across different NYC boroughs. By analyzing traffic data in conjunction with green taxi fare records, we seek to provide actionable insights that will help green taxi drivers make informed decisions about when and where to operate, thereby maximizing their earnings under varying traffic conditions.
+
+\subsection{Overview of Methodology}
+In this study, we will first preprocess and clean the green taxi and traffic datasets, ensuring that they are suitable for analysis. Next, we will perform feature engineering to create new variables that capture key aspects of the data, such as traffic conditions and temporal patterns. We will then merge the datasets on common fields such as date, hour, and location, allowing for a unified analysis of taxi fares in relation to traffic conditions. Finally, we will employ machine learning models to predict taxi fares and draw insights from these predictions to provide actionable recommendations for green taxi drivers.
+\subsection{Datasets}
+\textbf{NYC Taxi and Limousine Commission (TLC) Green Taxi Trip Records} was the main dataset used for this study \cite{tlc_trip_data2024}. This dataset includes detailed records of green taxi trips in NYC, capturing information such as pickup and drop-off locations, trip duration, distances, fares, and more. For this study, data before 2022 was discarded as they are assumed to not be reflective of present taxi trips due to the restrictions imposed by the COVID-19 pandemic. 
+
+This study also made use of an external dataset: the \textbf{NYC Department of Transportation Traffic Volume Counts} \cite{nyc_opendata2024}. This external dataset provides hourly traffic volume counts at various locations across NYC. 
+
+A summary of the datasets is provided below:
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{ |p{6cm}|p{3cm}|p{3cm}|  }
+ \hline
+ Dataset& Instances& No. of Features \\
+ \hline
+ TLC Green Taxi Trip Record Data    & 1,180,032    &20\\
+ Traffic Volume Counts&   111,196 & 14\\
+ \hline
+\end{tabular}
+\caption{Datasets shape}
+\label{table:1}
+\end{table}
+
+% You can have \section{}, \subsection{}, and \subsubsection{}, \section*{}, \subsection*{}, and \subsubsection*{}
+\section{Preprocessing}
+\subsection{Basic Transformations}
+Basic transformations were applied to the data to ensure consistency and avoid potential issues, including:
+\begin{itemize} 
+    \item \textbf{Schema Definition:} The correct schema was defined for each dataset, specifying data types for all columns to ensure proper handling of numerical, categorical, and datetime fields.
+    \item \textbf{Column Name Standardization:} All column names were converted to lowercase to avoid case sensitivity issues during data manipulation.
+\end{itemize} 
+
+\subsection{Data Prepartion and Feature Selection}
+\subsubsection{TLC Green Taxi Trip Records}
+The green taxi data contained multiple entries that contained errors and were not suitable for analysis. Several data cleaning steps were taken to remove such data including:
+\begin{itemize} 
+    \item \textbf{Date Range Filtering: } Only data from January 2022 to May 2023 was retained.
+    \item \textbf{Removal of Negative Costs and Fees: } Entries that contained negative values for surcharges, tips, total amounts and other charges were removed.
+    \item \textbf{Fare and Distance Validation: } Trips with a fare lower than the starting amount of \$2.50 were removed. Furthermore, trips with extremely short (less than 0.5 miles) and long trips (over 200 miles) were removed as passengers realistically would prefer to walk short distances and taxi drivers would reject trips that are too long.
+    \item \textbf{Passenger Count Validation: } Only trips with at least 1 passenger were retained.
+    \item \textbf{MTA Tax Validation: } Only trips with an MTA tax of \$0.50 are retained as that is the rate for taxi trips based on the data dictionary for the green taxi dataset.
+    \item \textbf{Location Filtering: } Only trips that had a pick-up location ID within New York City were retained as trips within NYC are the focus of the study.
+    \item \textbf{Trip Pickup Validation: } Trips that had a drop-off time before the pick-up time were removed.
+    \item \textbf{Trip Duration Validation: } Trips that were shorter than 1 minute or longer than 4 hours were removed. Passengers would not take the taxi to cover a very short distance. Meanwhile trips should not take longer than 4 hours despite traffic.
+\end{itemize} 
+Of the initial 1,180,032 records, 294,901 records were removed while 885,131 records were retained. There were no null values found within the retained records and so imputation was not necessary. Of the 20 features in the dataset, only features that involved the date, time, location IDs, and total fare amount were retained for further analysis. This is because only features that are known prior to starting a trip are needed, while the fare was retained as it is our predicted variable.
+
+\subsubsection{NYC Traffic Volume Counts}
+The traffic volume data was already clean to begin with, as there were no null values present in the records, and all traffic volume counts were non-negative. Only \textbf{date and time standardisation} was implemented to facilitate easier merging of the dataset with the green taxi dataset.
+
+\subsection{Feature Engineering and Data Aggregation}
+Several features were engineered for use in the model, or simply for analysis. For the green taxi data, we generated features such as the fare per minute and fare per mile to test for correlation with total fare. These features were mainly for analysis and not modelling.
+
+Other features include a feature to specify whether a trip was during peak hours, which was determined to be 7 AM and 7 PM as the number of pickups on average were highest during these times. Another feature was used to specify whether a trip occurred during a weekday or weekend/public holiday as fares tend to be slightly higher on weekdays.
+
+For this study, fare is determined to be the total amount recorded for the trip subtracted with the tip amount. This is because only credit card tips are recorded but not cash tips. Furthermore, tips can skew the data and is independent of the trip itself as the amount that is tipped depends on the passenger.
+
+A separate dataframe was constructed consisting of the average traffic volume based on the date, hour and borough. The average traffic of the boroughs was calculated as few records would have traffic data if the traffic was just of that specific location. An additional "borough" feature was added to the green taxi data based on its location ID. 
+
+Then, a left join on the green taxi data was done based on the trip's starting borough, date and pick up hour with the average traffic volume data-frame. Records that still did not have traffic data were imputed with the average traffic during the hour of that record's day in its borough. Taxi trips that originated from EWR were removed as there was no EWR traffic data. This resulted in 885,128 records being retained. 
+
+\section{Preliminary Analysis}
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{distribution_traffic_volume.png}
+        \caption{Original Distribution of Traffic Volume}
+        \label{fig:distribution_traffic_volume}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{distribution_log_traffic_volume.png}
+        \caption{Distribution of Log of Traffic Volume}
+        \label{fig:distribution_log_traffic_volume}
+    \end{minipage}
+\end{figure}
+
+\subsection{Distribution of Traffic Volume}
+From Figure 2, it is visible that the distribution of traffic volume does not follow a normal distribution. As such a log transformation is applied to make the distribution more normal for modelling purposes, particularly with linear regression. Then, the log of the average traffic volume is added as a feature for each record.
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{7=10am.png}
+        \subcaption{7 - 10 a.m.}
+        \label{fig:NYC_traffic_7_10_am}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{4-7pm.png}
+        \subcaption{4 - 7 p.m.}
+        \label{fig:another_plot}
+    \end{minipage}
+    \caption{Traffic conditions in NYC, April 2022}
+    \label{fig:NYC_traffic_4_7_pm}
+\end{figure}
+
+\subsection{Changes in Traffic Patterns}
+Analysis shows that traffic patterns in NYC change depending on the hour. For example, we can see from Figure 3 that traffic in Manhattan (circled in black) is worse during the 4-7 pm period compared to the 7-10 am period based on the average traffic volume. This makes sense as in the afternoon, workers are looking to leave their offices but other people are also going into the city for leisure. In other parts of NYC, there are also changes in the traffic volume but not as much as Manhattan.
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{traffic_per_hour.png}
+        \caption{Average Traffic per hour in NYC}
+        \label{fig:traffic_per_hour}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{avg_fare_per_mile.png}
+        \caption{Average fare per mile in NYC per hour}
+        \label{fig:fare_per_mile}
+    \end{minipage}
+\end{figure}
+
+\subsection{Correlation of Traffic with Fares}
+When measuring the correlation between fares and other variables, the engineered variable that measures the fare per mile was found to have a moderate negative correlation (-0.30) with the total fare of a trip. While the correlation is not that significant, it still does indicate that if the fare to cover a mile is higher, the overall fare earned by the taxi driver would be lower as the two variables are negatively correlated. 
+
+This is backed up by the figure showing the overall trend in average traffic volume over a 24-hour period on average.
+
+\section{Modelling}
+Linear Regression and Random Forest Regression were utilized to predict the fares of taxi trips in NYC. These models were deemed suitable as they could be used to predict a numerical output. One type of model was trained on the different boroughs separately as the trips starting in each borough contained different information and the fares themselves also differed depending on the borough where the trip started.
+
+For modelling purposes, it is assumed that the traffic data is available as a forecast of the traffic in advance, particularly when predicting future data. The models were trained on the data from January 2022 to December 2022, ensuring the models had enough training data to learn the underlying patterns between the predictor variables and the total fare. Data from January 2023 to May 2023 was used as test data, ensuring that there was enough data to accurately evaluate the performance of the model on unseen data.
+
+\subsection{Linear Regression (LR)}
+The linear regression model is suitable for this study as it is capable of utilizing categorical and numerical predictors to predict a numerical output \cite{ehinger2023}, which in this case is the total fare. The model used is additive and assumes that the effect of each predictor on the total fare is independent of the other predictors. 
+
+The model has the form:
+\begin{equation}
+Y_{ijklm} = \mu + \alpha_i + \beta_j + \gamma_k + \delta_l + \xi_m + \eta_1 \lambda_1 + \eta_2 \lambda_2 + \epsilon_{ijklm}
+\end{equation}
+where \(\alpha_i\) represents the main effects for location, \(\beta_j\) are the main effects for month, \(\gamma_k\) are the main effects for day of the week, \(\delta_l\) indicates whether it is a public holiday or weekend, and \(\xi_m\) corresponds to the hours of the day. \(\lambda_1\) represents the log of traffic volume, and \(\lambda_2\) represents whether the trip was during peak times.
+
+Despite being a relatively simple model, LR is still very useful for inference and understanding the relationships between the variables. 
+
+\subsection{Random Forest Regression (RFR)}
+The RFR model is another model suited to predict total fare as it is able to use categorical and numerical predictors to predict a numerical output. It is an ensemble supervised learning algorithm that combines multiple decision trees trained on bootstrapped samples of the training data to make predictions. By aggregating the predictions of the decision trees, RFR is robust to outliers and can handle datasets with many features \cite{azam2023}.
+
+RFR is able to detect non-linear relationships between variables, unlike LR, but it sacrifices its interpretability. However, since taxi drivers do not really care about the model but rather the results it can provide, RFR is a suitable model for this study.
+
+Hyperparameter tuning was done for the RFR model of each borough, resulting in a different sent of hyperparameters for each RFR model. This process was done by conducting a cross-validated grid search on a predefined set of parameters to approximate the most optimal hyperparameters for the model of each borough. For Manhattan, Brooklyn, and Queens, a sample of the training data was used for hyperparameter tuning due to limited computational time.
+
+\section{Results and Discussion}
+
+The metric used to evaluate the performance of the models is Root Mean Squared error (RMSE). This metric measures the average magnitude of errors between the predicted values made by the models and the actual values. RMSE is applicable to both models in this study and can provide an interpretable measure of the prediction accuracies. Below is a summary of the performance of the LR and RFR models across the different boroughs based on RMSE: 
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{ p{3cm} p{3cm} p{3cm} }
+ \hline
+ Borough & \multicolumn{2}{c}{RMSE} \\
+ \cline{2-3}
+ & LR & RFR \\
+ \hline
+ Manhattan & 11.333 & 11.237 \\
+ Brooklyn & 16.027 & 15.025 \\
+ Queens & 13.414 & 13.087 \\
+ Bronx & 15.111 & 14.759 \\
+ Staten Island & 22.948 & 21.051 \\
+ \hline
+\end{tabular}
+\caption{Model performance on the test set}
+\label{table:1}
+\end{table}
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Manhattan_lr_actual_vs_predicted.png}
+        \subcaption{Linear Regression}
+        \label{fig:linear_regression_performance}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Manhattan_rf_actual_vs_predicted.png}
+        \subcaption{Random Forest}
+        \label{fig:random_forest_performance}
+    \end{minipage}
+    \caption{Comparison of models in predicting fare in Manhattan by hour}
+\end{figure}
+
+Across the different boroughs, the RFR models performed just slightly better than the LR models based on RMSE. Overall, the RMSE of the models is still rather high, especially with fares typically being between 15 to 30 USD. This is especially with Staten Island as only 51 records were available, resulting in larger errors made by the model. In general, the LR and RFR models predicted fares that were much lower than the actual observed fares of trips in 2023 across the boroughs, as shown in Figure 6. However, the RF model was still able to follow the ebbs and flows in the actual taxi fares whereas the LR model's predictions generally remained at a similar level no matter the hour.
+
+\begin{figure}[h!]
+    % change the scale multiplier to make the figures smaller or larger
+    \includegraphics[width=0.7\textwidth]{smoothed_rolling_avg_fare.png}
+    % this ensures your figures are centered where possible
+    \centering
+    \caption{14-Day Rolling Average of Green Taxi Fares in NYC} % refer to this image as (Figure 1)
+\end{figure}
+
+At first thought, the discrepancy in the predictions and actual fares might indicate that the predictor variables used did not provide enough information for the models to accurately predict the fares for trips. However, upon further analysis, it can be seen that the average fare for trips in 2023 is significantly higher than trips in 2022, as shown in Figure 7. This increase started in mid-December of 2022 due to an increase in base taxi fares from \$2.50 to \$3, an increase in unit rates from 50 cents to 70 cents, as well as increases in various surcharges \cite{gibson2022}. Since the models were trained on 2022 data, they could not account for the sudden rise in fares in the test data. 
+
+Even so, since the models were predicting the fares less across the boroughs, we can still see some potential trends and make some recommendations. 
+
+\section{Recommendations}
+Based on the analysis of fare trends across different times of the day and boroughs as well as the results from the model predictions, two key recommendations can be made for green taxi companies and drivers to optimize their revenue.
+
+Firstly, green taxi drivers can significantly improve their earnings by strategically focusing on optimal areas and times based on the models. Analysis suggests that certain boroughs, such as Queens or Brooklyn, offer higher fare rates during afternoon peak hours due to lower traffic congestion compared to Manhattan. By prioritizing these areas during those times, drivers can reduce idle time, pick up passengers more quickly, and thus increase their fare efficiency. Additionally, by avoiding areas with heavy traffic during peak hours, drivers can minimize time spent in congested conditions, further enhancing their ability to secure fares. These insights empower drivers to make informed decisions about where and when to operate, leading to increased profitability and a more efficient use of their time on the road.
+
+Secondly, green taxi companies could implement dynamic fare adjustment strategies based on real-time data analytics and traffic conditions. By continuously monitoring fare trends and traffic patterns, companies can adjust pricing dynamically throughout the day. For instance, during off-peak hours in certain boroughs, where fare rates are typically lower due to reduced demand, companies could introduce targeted discounts or promotional fares to attract more customers. Conversely, during peak hours in high-demand areas with high traffic, a slight increase in fare rates could capitalize on the higher willingness to pay, thereby boosting overall revenue. This dynamic pricing approach allows companies to better match supply with demand, ensuring that both drivers and the business itself can maximize their earnings efficiently.
+
+
+
+\section{Conclusion}
+In this report, we analyzed and evaluated fare trends across different boroughs and times of the day to optimize green taxi operations in New York City. By leveraging external data on traffic conditions, our regression models provided actionable insights into how green taxi drivers and companies can enhance their revenue, allowing for strategic decisions in dispatching and fare adjustments.
+
+Our findings suggest that green taxi companies can benefit from dynamic fare adjustment strategies, tailoring their pricing to real-time demand and traffic conditions. Additionally, drivers can increase their earnings by focusing on specific areas and times where fare rates are higher and traffic congestion is lower. These recommendations are grounded in the data-driven analysis and offer practical approaches to optimizing green taxi services.
+
+Looking ahead, future research should prioritize obtaining more recent data, particularly following the fare changes implemented in 2023. This would enable the development of more accurate predictive models that reflect current market conditions. Incorporating additional external factors, such as real-time weather data, surrounding building data and special events, could also improve the accuracy of fare predictions and provide a more comprehensive strategy for optimizing green taxi operations. 
+
+
+\clearpage
+
+% BEGIN REFERENCES SECTION
+
+\printbibliography
+
+\end{document}
