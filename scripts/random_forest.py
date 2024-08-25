@@ -20,7 +20,7 @@ def sample_and_hyperparameter_tuning_rf(df, feature_cols, target_col, param_grid
     # Determine the number of rows to sample
     num_rows = df.count()
     if num_rows > 20000:
-        df = df.sample(False, 20000 / num_rows)
+        df = df.sample(False, 20000 / num_rows, seed = 42)
     
     # Convert DataFrame to Pandas for scikit-learn
     df_pd = df.toPandas()
@@ -30,7 +30,6 @@ def sample_and_hyperparameter_tuning_rf(df, feature_cols, target_col, param_grid
     
     # Define the model
     rf = RandomForestRegressor(random_state=42)
-    
     
     
     # Set up GridSearchCV
